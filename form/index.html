@@ -4,7 +4,51 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>अभिप्राय फॉर्म | Feedback Form</title>
-  <link rel="stylesheet" href="../styles.css" />
+  <link rel="dns-prefetch" href="https://rbpssk.in" />
+  <link rel="preconnect" href="https://rbpssk.in" crossorigin />
+  <script>
+    (function () {
+      var raw = window.location.search.replace(/^\?/, '').trim();
+      var tok = raw.indexOf('=') !== -1
+        ? (new URLSearchParams(window.location.search).get('token') || raw.split('=')[1])
+        : raw;
+      window.__FB_TOKEN = (tok || '').toLowerCase();
+      if (/^[a-f0-9]{8,64}$/.test(window.__FB_TOKEN)) {
+        window.__FB_FETCH = fetch('https://rbpssk.in/api/public/feedback/' + encodeURIComponent(window.__FB_TOKEN));
+      }
+    })();
+  </script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f8fafc;color:#0f172a;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:clamp(.75rem,2vw,1.5rem)}
+    .card{width:100%;max-width:min(100%,31rem);background:#fff;border-radius:1.5rem;border:1px solid #e2e8f0;box-shadow:0 20px 35px -15px rgba(15,23,42,.12);overflow:hidden}
+    .bar{height:6px;background:#ea580c;width:100%}
+    .head{padding:1rem 1.5rem;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+    .brand{display:flex;align-items:center;gap:.75rem;min-width:0}
+    .brand img{width:2.5rem;height:2.5rem;object-fit:contain;border-radius:.75rem;border:1px solid #e2e8f0;padding:2px;background:#fff}
+    .org{font-size:.8rem;font-weight:700;color:#ea580c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .lang-btn{padding:.4rem .75rem;border-radius:.75rem;border:1px solid #e2e8f0;background:#f8fafc;font-size:.75rem;font-weight:700;color:#334155;cursor:pointer;flex-shrink:0}
+    .body{padding:1.5rem}
+    h1{font-size:clamp(1.15rem,3vw,1.4rem);font-weight:800;color:#0f172a;margin-bottom:1.25rem;line-height:1.35;min-height:1.6rem}
+    .field{margin-bottom:1.1rem}
+    label{display:block;font-size:.78rem;font-weight:700;color:#334155;margin-bottom:.4rem}
+    .req{color:#e11d48}
+    input,textarea{width:100%;padding:.75rem .9rem;border-radius:.75rem;border:1px solid #cbd5e1;font-size:.9rem;color:#0f172a;font-family:inherit}
+    input:focus,textarea:focus{outline:none;border-color:#ea580c;box-shadow:0 0 0 3px rgba(234,88,12,.14)}
+    .stars{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
+    .star-btn{background:none;border:none;cursor:pointer;padding:.2rem;font-size:clamp(1.8rem,6vw,2.25rem);line-height:1;color:#cbd5e1;transition:transform .1s}
+    .star-btn.active{color:#f97316}
+    .star-btn:active{transform:scale(.92)}
+    .rating-label{font-size:.8rem;font-weight:700;margin-left:.35rem}
+    .err{background:#fff1f2;border:1px solid #fecdd3;color:#be123c;padding:.65rem .85rem;border-radius:.75rem;font-size:.8rem;font-weight:600;margin-bottom:1rem;display:none}
+    .submit-btn{width:100%;padding:.85rem 1.25rem;border-radius:.85rem;border:none;background:#ea580c;color:#fff;font-size:.95rem;font-weight:700;cursor:pointer}
+    .submit-btn:disabled{opacity:.6;cursor:not-allowed}
+    .center-msg{text-align:center;padding:2rem .5rem}
+    .center-msg h2{font-size:1.15rem;font-weight:800;margin:.75rem 0 .35rem}
+    .center-msg p{font-size:.85rem;color:#64748b}
+    .success-icon{font-size:2.5rem;color:#16a34a}
+    .hidden{display:none}
+  </style>
 </head>
 <body>
   <div class="card">
@@ -17,7 +61,6 @@
       <button type="button" id="langBtn" class="lang-btn">मराठी | EN</button>
     </div>
     <div class="body">
-      <div id="loadingView" class="center-msg"><p>फॉर्म लोड होत आहे...</p></div>
       <div id="invalidView" class="center-msg hidden">
         <h2>अवैध किंवा बंद केलेला अभिप्राय फॉर्म.</h2>
         <p>This feedback form is invalid or currently inactive.</p>
@@ -27,8 +70,8 @@
         <h2>आपला अभिप्राय यशस्वीरीत्या नोंदवला गेला. धन्यवाद!</h2>
         <p>Your feedback has been submitted successfully. Thank you!</p>
       </div>
-      <form id="feedbackForm" class="hidden" novalidate>
-        <h1 id="formTitle"></h1>
+      <form id="feedbackForm" novalidate>
+        <h1 id="formTitle">अभिप्राय फॉर्म</h1>
         <div id="errBox" class="err"></div>
         <div class="field">
           <label id="lblName">नाव <span class="req">*</span></label>
@@ -57,6 +100,148 @@
       </form>
     </div>
   </div>
-  <script src="../app.js"></script>
+  <script>
+    (function () {
+      var API_BASE = 'https://rbpssk.in';
+      var DICT = {
+        mr: {
+          name: 'नाव <span class="req">*</span>', namePh: 'आपले पूर्ण नाव टाका',
+          phone: 'मोबाईल क्रमांक <span class="req">*</span>', phonePh: '१० अंकी मोबाईल क्रमांक',
+          rating: 'आपल्या अनुभवाला १ ते ५ स्टार द्या <span class="req">*</span>',
+          note: 'आपला अभिप्राय (ऐच्छिक)', notePh: 'आपला अनुभव किंवा सूचना येथे लिहा...',
+          submit: 'अभिप्राय पाठवा', submitting: 'पाठवत आहे...', btn: 'मराठी | EN',
+          errName: 'कृपया आपले नाव टाका (किमान २ अक्षरे).',
+          errPhone: 'कृपया वैध १० अंकी भारतीय मोबाईल क्रमांक टाका.',
+          errRating: 'कृपया १ ते ५ स्टार रेटिंग निवडा.',
+          rTexts: { 1: 'खूप वाईट', 2: 'साधारण', 3: 'चांगले', 4: 'खूप चांगले', 5: 'उत्कृष्ट!' }
+        },
+        en: {
+          name: 'Name <span class="req">*</span>', namePh: 'Enter your full name',
+          phone: 'Mobile Number <span class="req">*</span>', phonePh: '10-digit mobile number',
+          rating: 'Rate Your Experience (1 to 5 Stars) <span class="req">*</span>',
+          note: 'Your Feedback (Optional)', notePh: 'Write your experience or suggestions here...',
+          submit: 'Submit Feedback', submitting: 'Submitting...', btn: 'EN | मराठी',
+          errName: 'Please enter your name (at least 2 characters).',
+          errPhone: 'Please enter a valid 10-digit Indian mobile number.',
+          errRating: 'Please select a star rating between 1 and 5.',
+          rTexts: { 1: 'Poor', 2: 'Fair', 3: 'Good', 4: 'Very Good', 5: 'Excellent!' }
+        }
+      };
+
+      var lang = 'mr';
+      var rating = 0;
+      var hexToken = window.__FB_TOKEN || '';
+
+      function applyLang() {
+        var t = DICT[lang];
+        document.getElementById('langBtn').textContent = t.btn;
+        document.getElementById('lblName').innerHTML = t.name;
+        document.getElementById('inpName').placeholder = t.namePh;
+        document.getElementById('lblPhone').innerHTML = t.phone;
+        document.getElementById('inpPhone').placeholder = t.phonePh;
+        document.getElementById('lblRating').innerHTML = t.rating;
+        document.getElementById('lblNote').textContent = t.note;
+        document.getElementById('inpNote').placeholder = t.notePh;
+        document.getElementById('submitBtn').textContent = t.submit;
+        updateStars();
+      }
+
+      function updateStars() {
+        document.querySelectorAll('.star-btn').forEach(function (btn) {
+          btn.classList.toggle('active', Number(btn.getAttribute('data-star')) <= rating);
+        });
+        var rLbl = document.getElementById('ratingText');
+        rLbl.textContent = rating ? DICT[lang].rTexts[rating] : '';
+        rLbl.style.color = rating >= 4 ? '#16a34a' : (rating <= 2 && rating > 0 ? '#e11d48' : '#d97706');
+      }
+
+      function applyMeta(data) {
+        if (data.title) document.getElementById('formTitle').textContent = data.title;
+        if (data.organizationName) document.getElementById('orgName').textContent = data.organizationName;
+        if (data.logoUrl) {
+          var img = document.getElementById('orgLogo');
+          img.src = data.logoUrl.indexOf('http') === 0 ? data.logoUrl : (API_BASE + data.logoUrl);
+          img.classList.remove('hidden');
+        }
+        if (data.defaultLanguage === 'en' || data.defaultLanguage === 'mr') {
+          lang = data.defaultLanguage;
+          applyLang();
+        }
+      }
+
+      document.getElementById('langBtn').addEventListener('click', function () {
+        lang = lang === 'mr' ? 'en' : 'mr';
+        applyLang();
+      });
+
+      document.getElementById('inpPhone').addEventListener('input', function (e) {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+      });
+
+      document.querySelectorAll('.star-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          rating = Number(btn.getAttribute('data-star'));
+          updateStars();
+        });
+      });
+
+      if (!window.__FB_FETCH) {
+        document.getElementById('feedbackForm').classList.add('hidden');
+        document.getElementById('invalidView').classList.remove('hidden');
+      } else {
+        // Hydrate from localStorage immediately if cached
+        try {
+          var cached = localStorage.getItem('fb_meta_' + hexToken);
+          if (cached) applyMeta(JSON.parse(cached));
+        } catch (e) {}
+
+        window.__FB_FETCH
+          .then(function (res) { if (!res.ok) throw new Error('Invalid'); return res.json(); })
+          .then(function (data) {
+            applyMeta(data);
+            try { localStorage.setItem('fb_meta_' + hexToken, JSON.stringify(data)); } catch (e) {}
+          })
+          .catch(function () {
+            document.getElementById('feedbackForm').classList.add('hidden');
+            document.getElementById('invalidView').classList.remove('hidden');
+          });
+      }
+
+      document.getElementById('feedbackForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var errBox = document.getElementById('errBox');
+        errBox.style.display = 'none';
+        var t = DICT[lang];
+        var name = document.getElementById('inpName').value.trim();
+        var phone = document.getElementById('inpPhone').value.replace(/\D/g, '');
+        var note = document.getElementById('inpNote').value.trim();
+
+        if (name.length < 2) { errBox.textContent = t.errName; errBox.style.display = 'block'; return; }
+        if (!/^[6-9]\d{9}$/.test(phone)) { errBox.textContent = t.errPhone; errBox.style.display = 'block'; return; }
+        if (rating < 1 || rating > 5) { errBox.textContent = t.errRating; errBox.style.display = 'block'; return; }
+
+        var btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.textContent = t.submitting;
+
+        fetch(API_BASE + '/api/public/feedback/' + encodeURIComponent(hexToken) + '/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ customerName: name, phoneNumber: phone, rating: rating, note: note || null, language: lang })
+        })
+          .then(function (res) { return res.json().then(function (d) { if (!res.ok) throw new Error(d.error || 'Submission failed'); return d; }); })
+          .then(function () {
+            document.getElementById('feedbackForm').classList.add('hidden');
+            document.getElementById('successView').classList.remove('hidden');
+          })
+          .catch(function (err) {
+            errBox.textContent = err.message || 'Submission failed';
+            errBox.style.display = 'block';
+            btn.disabled = false;
+            btn.textContent = t.submit;
+          });
+      });
+    })();
+  </script>
 </body>
 </html>
