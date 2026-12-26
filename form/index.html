@@ -158,9 +158,9 @@
       function applyMeta(data) {
         if (data.title) document.getElementById('formTitle').textContent = data.title;
         if (data.organizationName) document.getElementById('orgName').textContent = data.organizationName;
-        if (data.logoUrl) {
+        if (data.logoDataUrl || data.logoUrl) {
           var img = document.getElementById('orgLogo');
-          img.src = data.logoUrl.indexOf('http') === 0 ? data.logoUrl : (API_BASE + data.logoUrl);
+          img.src = data.logoDataUrl || (data.logoUrl.indexOf('http') === 0 ? data.logoUrl : (API_BASE + data.logoUrl));
           img.classList.remove('hidden');
         }
         if (data.defaultLanguage === 'en' || data.defaultLanguage === 'mr') {
