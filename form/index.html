@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>अभिप्राय फॉर्म | Feedback Form</title>
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <div class="card">
+    <div class="bar"></div>
+    <div class="head">
+      <div class="brand">
+        <img id="orgLogo" class="hidden" alt="Logo" />
+        <span id="orgName" class="org"></span>
+      </div>
+      <button type="button" id="langBtn" class="lang-btn">मराठी | EN</button>
+    </div>
+    <div class="body">
+      <div id="loadingView" class="center-msg"><p>फॉर्म लोड होत आहे...</p></div>
+      <div id="invalidView" class="center-msg hidden">
+        <h2>अवैध किंवा बंद केलेला अभिप्राय फॉर्म.</h2>
+        <p>This feedback form is invalid or currently inactive.</p>
+      </div>
+      <div id="successView" class="center-msg hidden">
+        <div class="success-icon">✔</div>
+        <h2>आपला अभिप्राय यशस्वीरीत्या नोंदवला गेला. धन्यवाद!</h2>
+        <p>Your feedback has been submitted successfully. Thank you!</p>
+      </div>
+      <form id="feedbackForm" class="hidden" novalidate>
+        <h1 id="formTitle"></h1>
+        <div id="errBox" class="err"></div>
+        <div class="field">
+          <label id="lblName">नाव <span class="req">*</span></label>
+          <input id="inpName" type="text" required placeholder="आपले पूर्ण नाव टाका" />
+        </div>
+        <div class="field">
+          <label id="lblPhone">मोबाईल क्रमांक <span class="req">*</span></label>
+          <input id="inpPhone" type="tel" inputmode="numeric" maxlength="10" minlength="10" required placeholder="१० अंकी मोबाईल क्रमांक" />
+        </div>
+        <div class="field">
+          <label id="lblRating">आपल्या अनुभवाला १ ते ५ स्टार द्या <span class="req">*</span></label>
+          <div class="stars" id="starsBox">
+            <button type="button" class="star-btn" data-star="1">★</button>
+            <button type="button" class="star-btn" data-star="2">★</button>
+            <button type="button" class="star-btn" data-star="3">★</button>
+            <button type="button" class="star-btn" data-star="4">★</button>
+            <button type="button" class="star-btn" data-star="5">★</button>
+            <span id="ratingText" class="rating-label"></span>
+          </div>
+        </div>
+        <div class="field">
+          <label id="lblNote">आपला अभिप्राय (ऐच्छिक)</label>
+          <textarea id="inpNote" rows="3" placeholder="आपला अनुभव किंवा सूचना येथे लिहा..."></textarea>
+        </div>
+        <button type="submit" id="submitBtn" class="submit-btn">अभिप्राय पाठवा</button>
+      </form>
+    </div>
+  </div>
+  <script src="../app.js"></script>
+</body>
+</html>
