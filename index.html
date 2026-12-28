@@ -9,10 +9,26 @@
   <script>
     (function () {
       var raw = window.location.search.replace(/^\?/, '').trim();
-      var tok = raw.indexOf('=') !== -1
-        ? (new URLSearchParams(window.location.search).get('token') || raw.split('=')[1])
-        : raw;
-      window.__FB_TOKEN = (tok || '').toLowerCase();
+      var tok = '';
+      if (raw) {
+        var params = new URLSearchParams(window.location.search);
+        var explicitTok = params.get('token');
+        if (explicitTok && /^[a-f0-9]{8,64}$/i.test(explicitTok.trim())) {
+          tok = explicitTok.trim();
+        } else {
+          // Handle ?<hex> as well as ?<hex>&fbclid=... or ?<hex>=
+          var firstPart = raw.split('&')[0].split('=')[0].trim();
+          if (/^[a-f0-9]{8,64}$/i.test(firstPart)) {
+            tok = firstPart;
+          }
+        }
+      }
+      if (!tok) {
+        var pathParts = window.location.pathname.split('/').filter(Boolean);
+        var lastSeg = pathParts[pathParts.length - 1] || '';
+        if (/^[a-f0-9]{8,64}$/i.test(lastSeg)) tok = lastSeg;
+      }
+      window.__FB_TOKEN = tok.toLowerCase();
       if (/^[a-f0-9]{8,64}$/.test(window.__FB_TOKEN)) {
         window.__FB_FETCH = fetch('https://rbpssk.in/api/public/feedback/' + encodeURIComponent(window.__FB_TOKEN));
       }
@@ -43,6 +59,7 @@
     .err{background:#fff1f2;border:1px solid #fecdd3;color:#be123c;padding:.65rem .85rem;border-radius:.75rem;font-size:.8rem;font-weight:600;margin-bottom:1rem;display:none}
     .submit-btn{width:100%;padding:.85rem 1.25rem;border-radius:.85rem;border:none;background:#ea580c;color:#fff;font-size:.95rem;font-weight:700;cursor:pointer}
     .submit-btn:disabled{opacity:.6;cursor:not-allowed}
+    .retry-btn{margin-top:1rem;padding:.65rem 1.25rem;border-radius:.75rem;border:none;background:#ea580c;color:#fff;font-size:.85rem;font-weight:700;cursor:pointer}
     .center-msg{text-align:center;padding:2rem .5rem}
     .center-msg h2{font-size:1.15rem;font-weight:800;margin:.75rem 0 .35rem}
     .center-msg p{font-size:.85rem;color:#64748b}
@@ -64,6 +81,11 @@
       <div id="invalidView" class="center-msg hidden">
         <h2>अवैध किंवा बंद केलेला अभिप्राय फॉर्म.</h2>
         <p>This feedback form is invalid or currently inactive.</p>
+      </div>
+      <div id="networkErrView" class="center-msg hidden">
+        <h2>सर्व्हरशी संपर्क होऊ शकला नाही.</h2>
+        <p>Temporary server timeout (504). Please try again.</p>
+        <button type="button" id="retryBtn" class="retry-btn">पुन्हा प्रयत्न करा / Retry</button>
       </div>
       <div id="successView" class="center-msg hidden">
         <div class="success-icon">✔</div>
@@ -131,6 +153,7 @@
       var lang = 'mr';
       var rating = 0;
       var hexToken = window.__FB_TOKEN || '';
+      var hasCachedMeta = false;
 
       function applyLang() {
         var t = DICT[lang];
@@ -185,26 +208,65 @@
         });
       });
 
-      if (!window.__FB_FETCH) {
-        document.getElementById('feedbackForm').classList.add('hidden');
-        document.getElementById('invalidView').classList.remove('hidden');
-      } else {
-        // Hydrate from localStorage immediately if cached
-        try {
-          var cached = localStorage.getItem('fb_meta_' + hexToken);
-          if (cached) applyMeta(JSON.parse(cached));
-        } catch (e) {}
-
-        window.__FB_FETCH
-          .then(function (res) { if (!res.ok) throw new Error('Invalid'); return res.json(); })
+      function loadMeta(initialPromise, retried) {
+        var reqPromise = initialPromise || fetch(API_BASE + '/api/public/feedback/' + encodeURIComponent(hexToken));
+        reqPromise
+          .then(function (res) {
+            if (res.status === 404 || res.status === 410) {
+              var e = new Error('INVALID_FORM');
+              e.code = res.status;
+              throw e;
+            }
+            if (!res.ok) {
+              var se = new Error('SERVER_TIMEOUT');
+              se.code = res.status;
+              throw se;
+            }
+            return res.json();
+          })
           .then(function (data) {
+            document.getElementById('networkErrView').classList.add('hidden');
+            document.getElementById('invalidView').classList.add('hidden');
+            document.getElementById('feedbackForm').classList.remove('hidden');
             applyMeta(data);
             try { localStorage.setItem('fb_meta_' + hexToken, JSON.stringify(data)); } catch (e) {}
           })
-          .catch(function () {
-            document.getElementById('feedbackForm').classList.add('hidden');
-            document.getElementById('invalidView').classList.remove('hidden');
+          .catch(function (err) {
+            if (err && err.message === 'INVALID_FORM') {
+              document.getElementById('feedbackForm').classList.add('hidden');
+              document.getElementById('invalidView').classList.remove('hidden');
+              return;
+            }
+            // Retry once automatically on 504/502/network hiccup
+            if (!retried) {
+              setTimeout(function () { loadMeta(null, true); }, 1200);
+              return;
+            }
+            if (!hasCachedMeta) {
+              document.getElementById('feedbackForm').classList.add('hidden');
+              document.getElementById('networkErrView').classList.remove('hidden');
+            }
           });
+      }
+
+      document.getElementById('retryBtn').addEventListener('click', function () {
+        document.getElementById('networkErrView').classList.add('hidden');
+        document.getElementById('feedbackForm').classList.remove('hidden');
+        loadMeta(null, true);
+      });
+
+      if (!hexToken || !/^[a-f0-9]{8,64}$/.test(hexToken)) {
+        document.getElementById('feedbackForm').classList.add('hidden');
+        document.getElementById('invalidView').classList.remove('hidden');
+      } else {
+        try {
+          var cached = localStorage.getItem('fb_meta_' + hexToken);
+          if (cached) {
+            hasCachedMeta = true;
+            applyMeta(JSON.parse(cached));
+          }
+        } catch (e) {}
+        loadMeta(window.__FB_FETCH, false);
       }
 
       document.getElementById('feedbackForm').addEventListener('submit', function (e) {
